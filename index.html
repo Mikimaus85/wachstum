@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wachstum">
+<meta name="theme-color" content="#0b1224">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Wachstum · Luka &amp; Sava</title>
+<style>
+:root{
+  --bg:#0b1224; --bg2:#111a33; --card:#141f3d; --card2:#1a2850; --line:#263663;
+  --text:#e8edf8; --muted:#8d9bbf; --dim:#5d6b90;
+  --luka:#38bdf8; --sava:#a78bfa;
+  --welt:#94a3b8; --de:#f5c518; --srb:#ef4444;
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.45}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh;
+  background:radial-gradient(1200px 500px at 80% -10%,#1c2c5c 0%,transparent 60%),radial-gradient(800px 400px at -10% 10%,#1a1f4a 0%,transparent 55%),var(--bg)}
+header{padding:calc(14px + env(safe-area-inset-top)) 18px 6px}
+header h1{margin:0;font-size:26px;letter-spacing:-.5px;font-weight:750}
+header h1 span{background:linear-gradient(90deg,var(--luka),var(--sava));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+main{padding:8px 14px 20px;max-width:720px;margin:0 auto}
+.view{display:none;animation:fade .25s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,var(--card) 0%,#121b36 100%);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card h2{margin:0 0 10px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h3{margin:12px 0 6px;font-size:14px;color:var(--muted);font-weight:600}
+.sub{color:var(--muted);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kid{border-radius:14px;padding:12px;background:var(--bg2);border:1px solid var(--line);position:relative;overflow:hidden}
+.kid::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.kid .name{font-weight:750;font-size:17px;color:var(--c)}
+.kid .big{font-size:28px;font-weight:780;letter-spacing:-.6px;margin:4px 0 0}
+.kid .big small{font-size:14px;color:var(--muted);font-weight:600}
+.kid .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:3px}
+.kid .row b{color:var(--text);font-weight:650}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:650;background:#22305a;color:var(--text)}
+.pill.ok{background:rgba(52,211,153,.15);color:var(--ok)}
+.pill.warn{background:rgba(251,191,36,.15);color:var(--warn)}
+.pill.bad{background:rgba(248,113,113,.15);color:var(--bad)}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:8px 6px;border-radius:9px;font:inherit;font-weight:650;font-size:13.5px}
+.seg button.on{background:var(--card2);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+svg text{font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+input,select{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{outline:2px solid #3b5bdb;border-color:transparent}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:16px;color:#08101f;background:linear-gradient(90deg,var(--luka),var(--sava));margin-top:14px}
+.btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:rgba(248,113,113,.12);color:var(--bad);border:1px solid rgba(248,113,113,.35)}
+.msg{margin-top:10px;font-size:13px;padding:10px 12px;border-radius:12px;display:none}
+.msg.show{display:block}
+.msg.ok{background:rgba(52,211,153,.12);color:var(--ok)}
+.msg.warn{background:rgba(251,191,36,.12);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{color:var(--muted);font-weight:600;text-align:left;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid rgba(38,54,99,.5)}
+td.r,th.r{text-align:right}
+.del{background:none;border:0;color:var(--dim);font-size:18px;padding:0 4px}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.stat3>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.stat3 .l{font-size:11px;color:var(--muted)}
+.stat3 .v{font-size:19px;font-weight:760;letter-spacing:-.3px}
+.prob{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.prob .bar{flex:1;height:8px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.prob .bar i{display:block;height:100%;border-radius:99px}
+.prob .t{width:132px;color:var(--muted)}
+.prob .p{width:44px;text-align:right;font-weight:700}
+.hint{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:9px 0;border-bottom:1px solid rgba(38,54,99,.5)}
+.hint:last-child{border-bottom:0}
+.hint .ic{font-size:16px;line-height:1.2}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(11,18,36,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{flex:1;background:none;border:0;color:var(--dim);font:inherit;font-size:10.5px;font-weight:650;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--text)}
+nav button.on svg{stroke:url(#navgrad)}
+.foot{font-size:11.5px;color:var(--dim);margin-top:6px}
+.empty{color:var(--muted);text-align:center;padding:18px 8px;font-size:14px}
+details{margin-top:8px}
+summary{color:var(--muted);font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="navgrad" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs></svg>
+
+<header>
+  <h1><span id="hdrNames">Luka &amp; Sava</span></h1>
+  <p id="hdrSub">Wachstum, Gewicht &amp; Prognose mit 25</p>
+</header>
+
+<main>
+<!-- ÜBERSICHT -->
+<section class="view active" id="v-home">
+  <div class="grid2" id="kidCards"></div>
+  <div class="card" style="margin-top:12px">
+    <h2>📏 Körpervergleich</h2>
+    <div class="seg" id="bodyMode">
+      <button data-m="now" class="on">Heute</button>
+      <button data-m="adult">Mit 25 (Prognose)</button>
+    </div>
+    <div id="bodySvg"></div>
+    <div class="legend" id="bodyLegend"></div>
+  </div>
+  <div class="card">
+    <h2>🤖 KI-Analyse</h2>
+    <div id="hints"></div>
+  </div>
+</section>
+
+<!-- EINGABE -->
+<section class="view" id="v-input">
+  <div class="card">
+    <h2>➕ Neue Messung</h2>
+    <div class="seg" id="kidSel"></div>
+    <label for="inDate">Datum</label>
+    <input type="date" id="inDate">
+    <div class="grid2">
+      <div><label for="inH">Größe (cm)</label><input type="number" id="inH" inputmode="decimal" step="0.1" placeholder="z. B. 168,5"></div>
+      <div><label for="inW">Gewicht (kg)</label><input type="number" id="inW" inputmode="decimal" step="0.1" placeholder="z. B. 55,0"></div>
+    </div>
+    <button class="btn" id="saveBtn">Speichern</button>
+    <div class="msg" id="saveMsg"></div>
+    <p class="foot">Tipp: morgens ohne Schuhe messen, immer zur gleichen Tageszeit. Gewicht darf leer bleiben.</p>
+  </div>
+  <div class="card">
+    <h2>🗂️ Alle Messungen</h2>
+    <div id="histTable"></div>
+  </div>
+</section>
+
+<!-- VERLAUF -->
+<section class="view" id="v-chart">
+  <div class="card">
+    <h2>📈 Größe nach Alter</h2>
+    <div id="chartH"></div>
+    <div class="legend" id="legH"></div>
+  </div>
+  <div class="card">
+    <h2>⚖️ BMI nach Alter</h2>
+    <div id="chartB"></div>
+    <div class="legend">
+      <span><i style="background:rgba(52,211,153,.5)"></i>Normalbereich (WHO)</span>
+      <span><i style="background:rgba(251,191,36,.5)"></i>Übergewicht</span>
+      <span><i style="background:rgba(248,113,113,.5)"></i>Adipositas</span>
+    </div>
+  </div>
+</section>
+
+<!-- PROGNOSE -->
+<section class="view" id="v-pred">
+  <div class="card">
+    <h2>🎯 Größe mit 25 – Wahrscheinlichkeit</h2>
+    <div id="bell"></div>
+    <div class="legend" id="bellLeg"></div>
+  </div>
+  <div id="predCards"></div>
+  <div class="card">
+    <h2>⚖️ BMI-Vergleich Erwachsene</h2>
+    <div id="bmiCompare"></div>
+  </div>
+</section>
+
+<!-- EINSTELLUNGEN -->
+<section class="view" id="v-set">
+  <div class="card">
+    <h2>👦 Kinder</h2>
+    <div id="kidSettings"></div>
+  </div>
+  <div class="card">
+    <h2>👨‍👩 Eltern (verbessert die Prognose)</h2>
+    <div class="grid2">
+      <div><label for="sFather">Größe Vater (cm)</label><input type="number" id="sFather" inputmode="decimal" step="0.1"></div>
+      <div><label for="sMother">Größe Mutter (cm)</label><input type="number" id="sMother" inputmode="decimal" step="0.1"></div>
+    </div>
+    <label for="sRef">Bezugsbevölkerung für die Prognose</label>
+    <select id="sRef">
+      <option value="D">Deutschland (Wohnort)</option>
+      <option value="S">Serbien (Herkunft)</option>
+      <option value="W">Weltweit</option>
+    </select>
+    <button class="btn" id="setSave">Einstellungen speichern</button>
+    <div class="msg" id="setMsg"></div>
+  </div>
+  <div class="card">
+    <h2>💾 Daten sichern</h2>
+    <p class="sub">Alles wird nur auf diesem iPhone gespeichert. Mach ab und zu eine Sicherung in „Dateien“ oder iCloud Drive.</p>
+    <button class="btn sec" id="expBtn">Sicherung exportieren (.json)</button>
+    <button class="btn sec" id="impBtn">Sicherung importieren</button>
+    <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+    <button class="btn danger" id="resetBtn">Alle Daten löschen</button>
+    <div class="msg" id="dataMsg"></div>
+  </div>
+  <div class="card">
+    <h2>ℹ️ Datengrundlage</h2>
+    <p class="sub">Erwachsene Männer, Durchschnitt: Welt ≈ 171 cm, Deutschland ≈ 180,3 cm, Serbien ≈ 182 cm (NCD-RisC). Mittlerer BMI Männer: Welt ≈ 24,5, Deutschland ≈ 27,0, Serbien ≈ 26,4 (WHO).<br><br>
+    Kinderwerte: WHO-Wachstumsreferenz 5–19 Jahre (Jungen), für Deutschland und Serbien auf das jeweilige Erwachsenenniveau umgerechnet (Näherung).<br><br>
+    Die KI-Analyse ist ein statistisches Modell, das offline auf dem iPhone rechnet: Perzentil-Verlauf, Wachstumstempo (Pubertäts-Korrektur) und – wenn eingetragen – die Elterngröße. Es ist eine Schätzung, kein ärztlicher Befund.</p>
+  </div>
+</section>
+</main>
+
+<nav id="nav">
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2.5"/><path d="M8 9h8l-1 6h-6zM10 15v6M14 15v6"/></svg>Übersicht</button>
+  <button data-v="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Eingabe</button>
+  <button data-v="chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Verlauf</button>
+  <button data-v="pred"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Prognose</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Einstellungen</button>
+</nav>
+
+<script>
+/* ================= Referenzdaten ================= */
+// WHO-Referenz Jungen 5–19 J.: Median Größe (cm) und SD, Median BMI
+const H_MED = [110.0,116.0,121.7,127.3,132.6,137.8,143.1,149.1,156.0,163.2,169.0,172.9,175.2,176.1,176.5];
+const H_SD  = [4.7,5.0,5.3,5.6,5.9,6.3,6.8,7.4,8.0,8.1,7.7,7.4,7.2,7.1,7.1];
+const B_MED = [15.2,15.3,15.5,15.7,16.0,16.4,16.9,17.5,18.2,19.0,19.8,20.5,21.1,21.7,22.2];
+const B_MULT = [0.80,0.89,1,1.18,1.40]; // BMI bei z = -2,-1,0,+1,+2 (Näherung WHO)
+const WHO_ADULT = 176.5, ADULT_SD = 7.1;
+const COUNTRY = {
+  W:{name:'Welt',      short:'W',  adult:171.0, bmi:24.5, col:'#94a3b8'},
+  D:{name:'Deutschland',short:'DE', adult:180.3, bmi:27.0, col:'#f5c518'},
+  S:{name:'Serbien',   short:'SRB',adult:182.0, bmi:26.4, col:'#ef4444'}
+};
+// Korrelation Größe heute ↔ Endgröße (Pubertätsdelle)
+const R_PTS = [[5,.72],[8,.78],[10,.76],[11,.70],[12,.62],[13,.56],[14,.58],[15,.68],[16,.82],[17,.92],[18,.97],[19,1]];
+
+/* ================= Speicher ================= */
+const KEY = 'wachstum_bojanic_v1';
+const DEFAULT = {
+  kids:[
+    {id:'sava', name:'Sava', birth:'2011-08-15', color:'#a78bfa', ms:[{"id": "s202005", "date": "2020-05-15", "h": 130.0, "w": 26.5}, {"id": "s202009", "date": "2020-09-15", "h": 133.0, "w": 29.3}, {"id": "s202012", "date": "2020-12-15", "h": 134.0, "w": 32.4}, {"id": "s202107", "date": "2021-07-15", "h": 138.0, "w": 37.0}, {"id": "s202109", "date": "2021-09-15", "h": 141.0, "w": 37.4}, {"id": "s202111", "date": "2021-11-15", "h": 141.0, "w": 36.5}, {"id": "s202201", "date": "2022-01-15", "h": 141.5, "w": 37.9}, {"id": "s202202", "date": "2022-02-15", "h": 143.0, "w": 38.6}, {"id": "s202205", "date": "2022-05-15", "h": 144.0, "w": 38.1}, {"id": "s202208", "date": "2022-08-15", "h": 144.0, "w": 38.5}, {"id": "s202211", "date": "2022-11-15", "h": 145.0, "w": 40.4}, {"id": "s202303", "date": "2023-03-15", "h": 147.0, "w": 42.3}, {"id": "s202307", "date": "2023-07-15", "h": 149.0, "w": 44.6}, {"id": "s202309", "date": "2023-09-15", "h": 151.0, "w": 46.6}, {"id": "s202401", "date": "2024-01-15", "h": 153.5, "w": 46.6}, {"id": "s202403", "date": "2024-03-15", "h": 155.5, "w": 50.7}, {"id": "s202404", "date": "2024-04-15", "h": 156.0, "w": 51.9}, {"id": "s202408", "date": "2024-08-15", "h": 160.0, "w": 51.3}, {"id": "s202409", "date": "2024-09-15", "h": 161.0, "w": 52.6}, {"id": "s202411", "date": "2024-11-15", "h": 163.5, "w": 55.0}, {"id": "s202412", "date": "2024-12-15", "h": 165.0, "w": 58.0}, {"id": "s202503", "date": "2025-03-15", "h": 165.5, "w": 59.5}, {"id": "s202505", "date": "2025-05-15", "h": 168.0, "w": 61.0}, {"id": "s202508", "date": "2025-08-15", "h": 170.0, "w": 63.5}, {"id": "s202510", "date": "2025-10-15", "h": 171.5, "w": 66.5}, {"id": "s202511", "date": "2025-11-15", "h": 172.0, "w": 68.0}, {"id": "s202601", "date": "2026-01-15", "h": 174.0, "w": 69.0}, {"id": "s202604", "date": "2026-04-15", "h": 175.0, "w": 67.1}, {"id": "s202606", "date": "2026-06-15", "h": 175.5, "w": 67.5}, {"id": "s202608", "date": "2026-08-15", "h": 177.0, "w": 66.6}, {"id": "s202610", "date": "2026-10-15", "h": 178.5, "w": 66.5}]},
+    {id:'luka', name:'Luka', birth:'2013-01-15', color:'#38bdf8', ms:[{"id": "l202005", "date": "2020-05-15", "h": 127.0, "w": 22.5}, {"id": "l202009", "date": "2020-09-15", "h": 128.0, "w": 23.2}, {"id": "l202012", "date": "2020-12-15", "h": 130.0, "w": 24.9}, {"id": "l202107", "date": "2021-07-15", "h": 135.0, "w": 26.0}, {"id": "l202109", "date": "2021-09-15", "h": 137.0, "w": 26.7}, {"id": "l202111", "date": "2021-11-15", "h": 137.0, "w": 27.2}, {"id": "l202201", "date": "2022-01-15", "h": 138.5, "w": 28.0}, {"id": "l202202", "date": "2022-02-15", "h": 139.0, "w": 27.8}, {"id": "l202205", "date": "2022-05-15", "h": 140.0, "w": 29.3}, {"id": "l202208", "date": "2022-08-15", "h": 142.0, "w": 29.7}, {"id": "l202211", "date": "2022-11-15", "h": 143.0, "w": 30.4}, {"id": "l202303", "date": "2023-03-15", "h": 144.0, "w": 32.2}, {"id": "l202307", "date": "2023-07-15", "h": 147.0, "w": 32.0}, {"id": "l202309", "date": "2023-09-15", "h": 146.5, "w": 33.0}, {"id": "l202401", "date": "2024-01-15", "h": 148.5, "w": 32.2}, {"id": "l202403", "date": "2024-03-15", "h": 150.0, "w": 35.7}, {"id": "l202404", "date": "2024-04-15", "h": 151.0, "w": 36.1}, {"id": "l202408", "date": "2024-08-15", "h": 153.5, "w": 37.3}, {"id": "l202409", "date": "2024-09-15", "h": 154.0, "w": 39.1}, {"id": "l202411", "date": "2024-11-15", "h": 158.0, "w": 40.2}, {"id": "l202412", "date": "2024-12-15", "h": 159.5, "w": 41.5}, {"id": "l202503", "date": "2025-03-15", "h": 160.0, "w": 43.8}, {"id": "l202505", "date": "2025-05-15", "h": 163.0, "w": 43.8}, {"id": "l202508", "date": "2025-08-15", "h": 165.0, "w": 46.2}, {"id": "l202510", "date": "2025-10-15", "h": 167.5, "w": 47.2}, {"id": "l202511", "date": "2025-11-15", "h": 168.0, "w": 48.4}, {"id": "l202601", "date": "2026-01-15", "h": 170.0, "w": 48.1}, {"id": "l202604", "date": "2026-04-15", "h": 172.5, "w": 49.7}, {"id": "l202606", "date": "2026-06-15", "h": 174.0, "w": 52.5}, {"id": "l202608", "date": "2026-08-15", "h": 175.0, "w": 51.6}, {"id": "l202610", "date": "2026-10-15", "h": 176.0, "w": 51.4}]}
+  ],
+  father:null, mother:null, ref:'D'
+};
+let S;
+function load(){
+  try{ const raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT)); }
+  catch(e){ S = JSON.parse(JSON.stringify(DEFAULT)); }
+  if(!S.kids) S = JSON.parse(JSON.stringify(DEFAULT));
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alertMsg('dataMsg','Speichern fehlgeschlagen – bitte Sicherung exportieren.','warn'); } }
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+
+/* ================= Mathe ================= */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function interp(arr, age){ const a=clamp(age,5,19); const i=Math.min(13,Math.floor(a-5)); const f=a-5-i; return arr[i]+(arr[i+1]-arr[i])*f; }
+function interpPts(pts, x){ if(x<=pts[0][0]) return pts[0][1]; for(let i=1;i<pts.length;i++){ if(x<=pts[i][0]){ const [x0,y0]=pts[i-1],[x1,y1]=pts[i]; return y0+(y1-y0)*(x-x0)/(x1-x0);} } return pts[pts.length-1][1]; }
+function refMed(age,c){ const ad=COUNTRY[c].adult; if(age>=19) return ad; return interp(H_MED,age)*ad/WHO_ADULT; }
+function refSD(age,c){ return interp(H_SD,Math.min(age,19))*COUNTRY[c].adult/WHO_ADULT; }
+function erf(x){ const s=Math.sign(x); x=Math.abs(x); const t=1/(1+0.3275911*x); const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x); return s*y; }
+const Phi = z => 0.5*(1+erf(z/Math.SQRT2));
+function bmiMed(age){ return age>=19 ? B_MED[14] : interp(B_MED,age); }
+function bmiZ(bmi,age){ const m=bmiMed(age); const v=B_MULT.map(k=>k*m); const zs=[-2,-1,0,1,2];
+  if(bmi<=v[0]) return -2-(v[0]-bmi)/(v[1]-v[0]);
+  for(let i=1;i<5;i++) if(bmi<=v[i]) return zs[i-1]+(bmi-v[i-1])/(v[i]-v[i-1]);
+  return 2+(bmi-v[4])/(v[4]-v[3]); }
+function bmiFromZ(z,age){ const m=bmiMed(age); const v=B_MULT.map(k=>k*m);
+  if(z<=-2) return v[0]+(z+2)*(v[1]-v[0]); if(z>=2) return v[4]+(z-2)*(v[4]-v[3]);
+  const i=Math.floor(z+2); const f=z+2-i; return v[i]+(v[i+1]-v[i])*f; }
+const ageAt=(birth,date)=>(new Date(date)-new Date(birth))/(365.25*864e5);
+const fmt=(v,d=1)=>v==null||isNaN(v)?'–':v.toFixed(d).replace('.',',');
+const pct=p=>Math.round(clamp(p,0.005,0.995)*100);
+function bmiCat(z, adult, bmi){
+  if(adult){ if(bmi<18.5) return ['Untergewicht','warn']; if(bmi<25) return ['Normalgewicht','ok']; if(bmi<30) return ['Übergewicht','warn']; return ['Adipositas','bad']; }
+  if(z<-2) return ['Untergewicht','bad']; if(z<-1) return ['schlank','ok']; if(z<=1) return ['Normalgewicht','ok']; if(z<=2) return ['Übergewicht','warn']; return ['Adipositas','bad'];
+}
+function sorted(k){ return [...k.ms].sort((a,b)=>a.date.localeCompare(b.date)); }
+function lastH(k){ const m=sorted(k).filter(x=>x.h); return m.length?m[m.length-1]:null; }
+function lastW(k){ const m=sorted(k).filter(x=>x.w&&x.h); return m.length?m[m.length-1]:null; }
+
+/* ================= KI-Prognose ================= */
+function predict(k){
+  const ms = sorted(k).filter(m=>m.h);
+  if(!ms.length) return null;
+  const c = S.ref||'D', last = ms[ms.length-1], age = ageAt(k.birth,last.date);
+  const res = {age, lastH:last.h, steps:[]};
+  if(age>=19){ Object.assign(res,{mean:last.h, sd:0.8}); res.steps.push('Wachstum praktisch abgeschlossen – Endgröße ≈ aktuelle Größe.'); }
+  else {
+    // 1) Perzentil-Tracking (gewichteter Mittelwert der letzten Messungen)
+    const recent = ms.filter(m=>age-ageAt(k.birth,m.date)<=1.5 && ageAt(k.birth,m.date)>=4.5).slice(-3);
+    let zs=0, ws=0; recent.forEach((m,i)=>{ const a=ageAt(k.birth,m.date); const z=(m.h-refMed(a,c))/refSD(a,c); zs+=z*(i+1); ws+=i+1; });
+    const zNow = ws? zs/ws : (last.h-refMed(age,c))/refSD(age,c);
+    res.zNow=zNow;
+    // 2) Wachstumstempo (früh/spät in der Pubertät)
+    let adj=0; const prev=[...ms].reverse().find(m=>{const d=age-ageAt(k.birth,m.date); return d>=0.4&&d<=2.2;});
+    if(prev){ const dt=age-ageAt(k.birth,prev.date); res.v=(last.h-prev.h)/dt; const am=age-dt/2; res.vRef=(refMed(am+0.5,c)-refMed(am-0.5,c));
+      if(age>=10.5&&age<=15){ const mi=(res.v-res.vRef)/Math.max(res.vRef,2); adj=-0.3*clamp(mi,-1,1); }
+      res.adj=adj; }
+    const r = interpPts(R_PTS,age); res.r=r;
+    const ad = COUNTRY[c].adult, sdA = ADULT_SD*ad/WHO_ADULT;
+    let mean = ad + r*(zNow+adj)*sdA;
+    let sd = Math.sqrt(1-r*r)*sdA + 1.0;
+    res.steps.push(`Perzentil heute (Bezug ${COUNTRY[c].name}): P${pct(Phi(zNow))} → Trend auf ${fmt(mean)} cm (Zuverlässigkeit in diesem Alter ${Math.round(r*100)} %).`);
+    if(res.v!=null) res.steps.push(`Wachstumstempo zuletzt ${fmt(res.v)} cm/Jahr (Referenz ${fmt(res.vRef)} cm/Jahr)` + (adj? (adj<0?' → wächst gerade schneller als üblich, evtl. früher Pubertätsschub: Prognose leicht gedämpft.':' → wächst langsamer als üblich, evtl. später Schub: Prognose leicht angehoben.') : '.'));
+    // 3) Genetische Zielgröße
+    if(S.father&&S.mother){ const mph=(+S.father + +S.mother + 13)/2, sdM=4.3; res.mph=mph;
+      const w1=1/(sd*sd), w2=1/(sdM*sdM); mean=(mean*w1+mph*w2)/(w1+w2); sd=Math.max(Math.sqrt(1/(w1+w2))*1.15,2.2);
+      res.steps.push(`Genetische Zielgröße aus Eltern: ${fmt(mph)} cm → mit Trend kombiniert.`); }
+    else res.steps.push('Tipp: Größe von Vater und Mutter in den Einstellungen eintragen – die Prognose wird dadurch genauer.');
+    mean=Math.max(mean,last.h+0.5);
+    Object.assign(res,{mean,sd});
+  }
+  res.lo=Math.max(res.lastH,res.mean-1.645*res.sd); res.hi=res.mean+1.645*res.sd;
+  res.pOver={}; for(const c of ['W','D','S']) res.pOver[c]=1-Phi((COUNTRY[c].adult-res.mean)/res.sd);
+  // Gewicht mit 25
+  const lw=lastW(k);
+  if(lw){ const a=ageAt(k.birth,lw.date), bmi=lw.w/((lw.h/100)**2), zb=bmiZ(bmi,a);
+    const bA = a>=19? bmi : bmiFromZ(clamp(zb*0.7,-2.5,3),19); res.bmiNow=bmi; res.bmiZ=zb; res.bmiA=bA;
+    const H=(res.mean/100)**2; res.wA=bA*H; res.wLo=18.5*H; res.wHi=24.9*H; }
+  else if(res.mean){ const H=(res.mean/100)**2; res.wLo=18.5*H; res.wHi=24.9*H; }
+  return res;
+}
+
+/* ================= SVG-Hilfen ================= */
+function figure(cx, groundY, hPx, color, wx, opts={}){
+  const s=hPx/100, sx=s*wx*0.58;
+  const tx=cx-20*sx, ty=groundY-hPx;
+  const op=opts.opacity??1, dash=opts.dash?'stroke-dasharray="3 2"':'';
+  const fill=opts.outline?'none':color, stroke=opts.outline?`stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke" ${dash}`:'';
+  return `<g transform="translate(${tx},${ty}) scale(${sx},${s})" opacity="${op}">
+    <circle cx="20" cy="7" r="6.4" fill="${fill}" ${stroke}/>
+    <rect x="18" y="12.6" width="4" height="3.2" fill="${fill}" ${stroke}/>
+    <path d="M10.5,16.5 Q20,14 29.5,16.5 L28.2,47 Q20,49.5 11.8,47 Z" fill="${fill}" ${stroke}/>
+    <rect x="5.6" y="17" width="4.6" height="30" rx="2.3" fill="${fill}" ${stroke} transform="rotate(4 8 17)"/>
+    <rect x="29.8" y="17" width="4.6" height="30" rx="2.3" fill="${fill}" ${stroke} transform="rotate(-4 32 17)"/>
+    <rect x="12.4" y="45.5" width="7.2" height="54.5" rx="3" fill="${fill}" ${stroke}/>
+    <rect x="20.4" y="45.5" width="7.2" height="54.5" rx="3" fill="${fill}" ${stroke}/>
+  </g>`;
+}
+
+/* ================= Übersicht ================= */
+let bodyMode='now';
+function renderHome(){
+  const kids=S.kids;
+  document.getElementById('hdrNames').textContent=kids.map(k=>k.name).join(' & ');
+  document.getElementById('kidCards').innerHTML=kids.map(k=>{
+    const lh=lastH(k), lw=lastW(k), age=ageAt(k.birth,new Date().toISOString().slice(0,10));
+    if(!lh) return `<div class="kid" style="--c:${k.color}"><div class="name">${esc(k.name)}</div><div class="sub">${fmt(age,1)} Jahre</div><div class="empty" style="padding:10px 0">Noch keine Messung</div></div>`;
+    const a=ageAt(k.birth,lh.date);
+    const pD=Phi((lh.h-refMed(a,'D'))/refSD(a,'D'));
+    let bmiTxt='';
+    if(lw){ const ab=ageAt(k.birth,lw.date), bmi=lw.w/((lw.h/100)**2), z=bmiZ(bmi,ab), [t,cl]=bmiCat(z,ab>=19,bmi);
+      bmiTxt=`<div class="row"><span>${fmt(lw.w)} kg · BMI</span><b>${fmt(bmi)}</b></div><div style="margin-top:6px"><span class="pill ${cl}">${t}</span></div>`; }
+    return `<div class="kid" style="--c:${k.color}">
+      <div class="name">${esc(k.name)}</div><div class="sub">${fmt(age,1)} Jahre</div>
+      <div class="big">${fmt(lh.h)}<small> cm</small></div>
+      <div class="row"><span>Perzentil DE</span><b>P${pct(pD)}</b></div>${bmiTxt}</div>`;
+  }).join('');
+  document.querySelectorAll('#bodyMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===bodyMode));
+  renderBody(); renderHints();
+}
+
+function renderBody(){
+  const W=360,H=540,G=505,top=25,cmMax=200,ppc=(G-top)/cmMax;
+  const y=cm=>G-cm*ppc;
+  const kids=S.kids, n=kids.length, x0=60, x1=W-62;
+  const xs=kids.map((_,i)=>n===1?(x0+x1)/2:x0+(x1-x0)*(i+0.5)/n);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Körpervergleich">
+  <defs><linearGradient id="floor" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".0"/><stop offset=".5" stop-color="#6b7fd7" stop-opacity=".6"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs>`;
+  // Maßstab
+  s+=`<line x1="40" y1="${y(0)}" x2="40" y2="${y(cmMax)}" stroke="#33467a" stroke-width="1.5"/>`;
+  for(let cm=0;cm<=cmMax;cm+=5){ const big=cm%20===0, mid=cm%10===0;
+    s+=`<line x1="${big?28:mid?32:36}" y1="${y(cm)}" x2="40" y2="${y(cm)}" stroke="${big?'#5d6b90':'#33467a'}"/>`;
+    if(big) s+=`<text x="24" y="${y(cm)+4}" text-anchor="end" font-size="10" fill="#8d9bbf">${cm}</text>`;
+    if(big&&cm>0) s+=`<line x1="44" y1="${y(cm)}" x2="${W-8}" y2="${y(cm)}" stroke="#1b2850" stroke-width="1"/>`; }
+  s+=`<rect x="44" y="${G}" width="${W-52}" height="2" fill="url(#floor)"/>`;
+
+  if(bodyMode==='adult'){
+    // Linien Erwachsene
+    const labels=[];
+    for(const c of ['W','D','S']){ const cc=COUNTRY[c]; s+=`<line x1="44" y1="${y(cc.adult)}" x2="${W-8}" y2="${y(cc.adult)}" stroke="${cc.col}" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+      labels.push({y:y(cc.adult),t:`Ø ${cc.short} ${fmt(cc.adult)}`,col:cc.col}); }
+    labels.sort((a,b)=>b.y-a.y); for(let i=1;i<labels.length;i++) if(labels[i-1].y-labels[i].y<13) labels[i].y=labels[i-1].y-13;
+    labels.forEach(l=>{ s+=`<rect x="${W-74}" y="${l.y-12}" width="68" height="12" rx="3" fill="#0f1830" opacity=".92"/><text x="${W-8}" y="${l.y-3}" text-anchor="end" font-size="10.5" font-weight="700" fill="${l.col}">${l.t}</text>`; });
+    kids.forEach((k,i)=>{ const p=predict(k), lh=lastH(k), cx=xs[i];
+      if(!p){ s+=`<text x="${cx}" y="${y(100)}" text-anchor="middle" font-size="12" fill="#5d6b90">${esc(k.name)}: keine Daten</text>`; return; }
+      const wx=widthFactor(k);
+      s+=`<rect x="${cx-30}" y="${y(p.hi)}" width="60" height="${(p.hi-p.lo)*ppc}" rx="6" fill="${k.color}" opacity=".16"/>`;
+      s+=`<line x1="${cx-30}" y1="${y(p.hi)}" x2="${cx+30}" y2="${y(p.hi)}" stroke="${k.color}" stroke-width="1" opacity=".7"/>`;
+      s+=`<line x1="${cx-30}" y1="${y(p.lo)}" x2="${cx+30}" y2="${y(p.lo)}" stroke="${k.color}" stroke-width="1" opacity=".7"/>`;
+      s+=figure(cx,G,p.mean*ppc,k.color,wx,{outline:true,dash:true});
+      s+=figure(cx,G,lh.h*ppc,k.color,wx,{opacity:.9});
+      s+=`<text x="${cx}" y="${y(p.hi)-6}" text-anchor="middle" font-size="12" font-weight="750" fill="${k.color}">${esc(k.name)} ≈ ${fmt(p.mean,0)} cm</text>`;
+    });
+  } else {
+    kids.forEach((k,i)=>{ const lh=lastH(k), cx=xs[i];
+      if(!lh){ s+=`<text x="${cx}" y="${y(100)}" text-anchor="middle" font-size="12" fill="#5d6b90">${esc(k.name)}: keine Daten</text>`; return; }
+      const a=ageAt(k.birth,lh.date);
+      s+=figure(cx,G,lh.h*ppc,k.color,widthFactor(k));
+      // Gleichaltrige Ø-Marken
+      const marks=['W','D','S'].map(c=>({c,cm:refMed(a,c)})).sort((p,q)=>p.cm-q.cm);
+      let lastY=1e9; marks.forEach(m=>{ const cc=COUNTRY[m.c]; let yy=y(m.cm);
+        s+=`<line x1="${cx-30}" y1="${yy}" x2="${cx+30}" y2="${yy}" stroke="${cc.col}" stroke-width="2" stroke-dasharray="4 3"/>`;
+        let ty=yy+3.5; if(lastY-ty<10) ty=lastY-10; lastY=ty;
+        s+=`<rect x="${cx+32}" y="${ty-8.5}" width="${cc.short.length*6.5+4}" height="11" rx="2" fill="#0f1830" opacity=".92"/><text x="${cx+34}" y="${ty}" font-size="9.5" font-weight="700" fill="${cc.col}">${cc.short}</text>`; });
+      s+=`<line x1="${cx-32}" y1="${y(lh.h)}" x2="${cx+32}" y2="${y(lh.h)}" stroke="${k.color}" stroke-width="2.5"/>`;
+      s+=`<text x="${cx}" y="${y(Math.max(lh.h,marks[2].cm))-16}" text-anchor="middle" font-size="12" font-weight="750" fill="${k.color}">${esc(k.name)} ${fmt(lh.h)} cm</text>`;
+      s+=`<text x="${cx}" y="${G+22}" text-anchor="middle" font-size="10.5" fill="#8d9bbf">${fmt(a,1)} J.</text>`;
+    });
+  }
+  s+='</svg>';
+  document.getElementById('bodySvg').innerHTML=s;
+  const L=Object.values(COUNTRY).map(c=>`<span><i style="background:${c.col}"></i>Ø ${c.name}</span>`).join('');
+  document.getElementById('bodyLegend').innerHTML = bodyMode==='now'
+    ? L+`<span style="width:100%">Gestrichelt = Durchschnitt gleichaltriger Jungen.</span>`
+    : L+`<span style="width:100%">Gefüllt = heute · Umriss = erwartete Größe mit 25 · Band = Mindestens bis Maximal (90 %).</span>`;
+}
+function widthFactor(k){ const lw=lastW(k); if(!lw) return 1; const bmi=lw.w/((lw.h/100)**2); return clamp(Math.sqrt(bmi/21),0.85,1.3); }
+
+function renderHints(){
+  const out=[]; const today=new Date().toISOString().slice(0,10);
+  S.kids.forEach(k=>{
+    const lh=lastH(k);
+    if(!lh){ out.push(['📝',`<b style="color:${k.color}">${esc(k.name)}</b>: Trag die erste Messung ein, dann startet die Analyse.`]); return; }
+    const months=(new Date(today)-new Date(lh.date))/(30.44*864e5);
+    if(months>3) out.push(['⏰',`<b style="color:${k.color}">${esc(k.name)}</b>: Letzte Messung vor ${Math.round(months)} Monaten – in der Pubertät alle 3 Monate messen.`]);
+    const p=predict(k);
+    if(p){ out.push(['🎯',`<b style="color:${k.color}">${esc(k.name)}</b> wird mit 25 voraussichtlich <b>${fmt(p.mean,0)} cm</b> groß (mindestens ${fmt(p.lo,0)}, maximal ${fmt(p.hi,0)} cm). Größer als Ø Serbien: ${pct(p.pOver.S)} %.`]);
+      if(p.v!=null) out.push(['📈',`<b style="color:${k.color}">${esc(k.name)}</b> wächst ${fmt(p.v)} cm/Jahr ${p.v>p.vRef*1.25?'– deutlich schneller als üblich (Wachstumsschub).':p.v<p.vRef*0.6?'– langsamer als üblich.':'– im normalen Bereich.'}`]);
+      if(p.bmiNow!=null){ const [t]=bmiCat(p.bmiZ,p.age>=19,p.bmiNow); out.push(['⚖️',`<b style="color:${k.color}">${esc(k.name)}</b>: BMI ${fmt(p.bmiNow)} (${t}, Perzentil ${pct(Phi(p.bmiZ))}). Gesundes Gewicht mit 25: ${fmt(p.wLo,0)}–${fmt(p.wHi,0)} kg.`]); }
+    }
+  });
+  if(S.kids.every(k=>lastH(k))&&S.kids.length===2){ const [a,b]=S.kids.map(predict); const d=a.mean-b.mean;
+    out.push(['👬',`Prognose-Unterschied: ${esc(S.kids[d>=0?0:1].name)} wird voraussichtlich ca. ${fmt(Math.abs(d),0)} cm größer.`]); }
+  document.getElementById('hints').innerHTML=out.map(([i,t])=>`<div class="hint"><span class="ic">${i}</span><span>${t}</span></div>`).join('')||'<div class="empty">Keine Daten</div>';
+}
+
+/* ================= Eingabe ================= */
+let selKid=null;
+function renderInput(){
+  if(!selKid||!S.kids.find(k=>k.id===selKid)) selKid=S.kids[0].id;
+  document.getElementById('kidSel').innerHTML=S.kids.map(k=>`<button data-k="${k.id}" class="${k.id===selKid?'on':''}" style="${k.id===selKid?`color:${k.color}`:''}">${esc(k.name)}</button>`).join('');
+  const dEl=document.getElementById('inDate'); if(!dEl.value) dEl.value=new Date().toISOString().slice(0,10);
+  const rows=[]; S.kids.forEach(k=>sorted(k).forEach(m=>rows.push({k,m})));
+  rows.sort((a,b)=>b.m.date.localeCompare(a.m.date));
+  document.getElementById('histTable').innerHTML = rows.length? `<table><tr><th>Datum</th><th>Kind</th><th class="r">cm</th><th class="r">kg</th><th class="r">BMI</th><th></th></tr>`+
+    rows.map(({k,m})=>`<tr><td>${new Date(m.date).toLocaleDateString('de-DE')}</td><td style="color:${k.color};font-weight:650">${esc(k.name)}</td><td class="r">${fmt(m.h)}</td><td class="r">${m.w?fmt(m.w):'–'}</td><td class="r">${m.w&&m.h?fmt(m.w/((m.h/100)**2)):'–'}</td><td class="r"><button class="del" data-del="${k.id}|${m.id}">✕</button></td></tr>`).join('')+'</table>'
+    : '<div class="empty">Noch keine Messungen.</div>';
+}
+function alertMsg(id,t,cl='ok'){ const e=document.getElementById(id); e.className='msg show '+cl; e.innerHTML=t; clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('show'),6000); }
+function num(v){ if(v===''||v==null) return null; const n=parseFloat(String(v).replace(',','.')); return isNaN(n)?null:n; }
+function saveMeasurement(){
+  const k=S.kids.find(x=>x.id===selKid), date=document.getElementById('inDate').value;
+  const h=num(document.getElementById('inH').value), w=num(document.getElementById('inW').value);
+  if(!date||!h){ alertMsg('saveMsg','Bitte mindestens Datum und Größe eintragen.','warn'); return; }
+  if(h<80||h>230||(w!=null&&(w<15||w>200))){ alertMsg('saveMsg','Der Wert sieht unplausibel aus – bitte prüfen.','warn'); return; }
+  // Plausibilitätsprüfung
+  const prev=sorted(k).filter(m=>m.h&&m.date<date).pop(); let warn='';
+  if(prev){ const dt=(new Date(date)-new Date(prev.date))/(365.25*864e5); const d=h-prev.h;
+    if(d<-1) warn=`Achtung: ${fmt(-d)} cm kleiner als am ${new Date(prev.date).toLocaleDateString('de-DE')}. Messfehler?`;
+    else if(dt>0.08&&d/dt>15) warn=`Sehr schnelles Wachstum (${fmt(d/dt)} cm/Jahr) – bitte Messung prüfen.`; }
+  const ex=k.ms.find(m=>m.date===date);
+  if(ex){ ex.h=h; ex.w=w; } else k.ms.push({id:Date.now().toString(36),date,h,w});
+  save(); document.getElementById('inH').value=''; document.getElementById('inW').value='';
+  alertMsg('saveMsg', warn? '✓ Gespeichert. '+warn : `✓ Gespeichert für ${esc(k.name)}. Analyse aktualisiert.`, warn?'warn':'ok');
+  renderAll();
+}
+
+/* ================= Verlauf ================= */
+function renderCharts(){
+  const c=S.ref||'D';
+  // --- Größe ---
+  const W=360,H=300,L=36,R=10,T=10,B=28, aMin=5,aMax=25, hMin=100,hMax=205;
+  const X=a=>L+(a-aMin)/(aMax-aMin)*(W-L-R), Y=h=>T+(hMax-h)/(hMax-hMin)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for(let h=100;h<=200;h+=20) s+=`<line x1="${L}" y1="${Y(h)}" x2="${W-R}" y2="${Y(h)}" stroke="#1b2850"/><text x="${L-5}" y="${Y(h)+3.5}" text-anchor="end" font-size="10" fill="#8d9bbf">${h}</text>`;
+  for(let a=5;a<=25;a+=5) s+=`<line x1="${X(a)}" y1="${T}" x2="${X(a)}" y2="${H-B}" stroke="#1b2850"/><text x="${X(a)}" y="${H-B+15}" text-anchor="middle" font-size="10" fill="#8d9bbf">${a} J.</text>`;
+  const ages=[]; for(let a=5;a<=25;a+=0.25) ages.push(a);
+  const band=(zLo,zHi)=>'M'+ages.map(a=>`${X(a)},${Y(refMed(a,c)+zHi*refSD(a,c))}`).join('L')+'L'+[...ages].reverse().map(a=>`${X(a)},${Y(refMed(a,c)+zLo*refSD(a,c))}`).join('L')+'Z';
+  s+=`<path d="${band(-1.88,1.88)}" fill="${COUNTRY[c].col}" opacity=".08"/><path d="${band(-0.67,0.67)}" fill="${COUNTRY[c].col}" opacity=".1"/>`;
+  for(const cc of ['W','D','S']) s+=`<path d="M${ages.map(a=>`${X(a)},${Y(refMed(a,cc))}`).join('L')}" fill="none" stroke="${COUNTRY[cc].col}" stroke-width="1.3" stroke-dasharray="${cc===c?'':'4 3'}" opacity=".85"/>`;
+  S.kids.forEach(k=>{ const ms=sorted(k).filter(m=>m.h); if(!ms.length) return;
+    const pts=ms.map(m=>[X(ageAt(k.birth,m.date)),Y(m.h)]);
+    const p=predict(k), lp=pts[pts.length-1];
+    if(p&&p.age<19){ const xa=X(25);
+      s+=`<path d="M${lp[0]},${lp[1]} L${X(19)},${Y(p.hi)} L${xa},${Y(p.hi)} L${xa},${Y(p.lo)} L${X(19)},${Y(p.lo)} Z" fill="${k.color}" opacity=".12"/>`;
+      s+=`<path d="M${lp[0]},${lp[1]} Q${X(Math.min(p.age+3,19))},${Y(p.mean)} ${X(19)},${Y(p.mean)} L${xa},${Y(p.mean)}" fill="none" stroke="${k.color}" stroke-width="2" stroke-dasharray="5 4"/>`;
+      s+=`<circle cx="${xa}" cy="${Y(p.mean)}" r="3.5" fill="${k.color}"/>`; }
+    s+=`<path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="${k.color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    pts.forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="#0b1224" stroke="${k.color}" stroke-width="2"/>`);
+  });
+  s+='</svg>'; document.getElementById('chartH').innerHTML=s;
+  document.getElementById('legH').innerHTML=S.kids.map(k=>`<span><i style="background:${k.color}"></i>${esc(k.name)}</span>`).join('')+
+    Object.entries(COUNTRY).map(([key,cc])=>`<span><i style="background:${cc.col}"></i>Ø ${cc.name}</span>`).join('')+`<span style="width:100%">Fläche = normaler Bereich (P3–P97) für ${COUNTRY[c].name} · gestrichelt = KI-Prognose bis 25.</span>`;
+
+  // --- BMI ---
+  const H2=240, bMin=12,bMax=34, Y2=b=>T+(bMax-b)/(bMax-bMin)*(H2-T-B);
+  let t=`<svg viewBox="0 0 ${W} ${H2}" width="100%">`;
+  const zb=(z1,z2,col,op)=>{ const up=ages.map(a=>`${X(a)},${Y2(Math.min(bMax,a>=19?adultB(z2):bmiFromZ(z2,a)))}`), lo=[...ages].reverse().map(a=>`${X(a)},${Y2(Math.max(bMin,a>=19?adultB(z1):bmiFromZ(z1,a)))}`); return `<path d="M${up.join('L')}L${lo.join('L')}Z" fill="${col}" opacity="${op}"/>`; };
+  function adultB(z){ return z<=-2?18.5:z<=1?(z<=-1?18.5:25):(z<=2?30:34); }
+  t+=zb(-2,1,'#34d399',.13)+zb(1,2,'#fbbf24',.13)+zb(2,9,'#f87171',.12);
+  for(let b=14;b<=34;b+=4) t+=`<line x1="${L}" y1="${Y2(b)}" x2="${W-R}" y2="${Y2(b)}" stroke="#1b2850"/><text x="${L-5}" y="${Y2(b)+3.5}" text-anchor="end" font-size="10" fill="#8d9bbf">${b}</text>`;
+  for(let a=5;a<=25;a+=5) t+=`<text x="${X(a)}" y="${H2-B+15}" text-anchor="middle" font-size="10" fill="#8d9bbf">${a} J.</text>`;
+  for(const cc of ['W','D','S']){ const co=COUNTRY[cc]; t+=`<line x1="${X(19)}" y1="${Y2(co.bmi)}" x2="${X(25)}" y2="${Y2(co.bmi)}" stroke="${co.col}" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${X(19)-3-(cc==='S'?34:0)}" y="${Y2(co.bmi)+3}" text-anchor="end" font-size="9" font-weight="700" fill="${co.col}">Ø ${co.short}</text>`; }
+  S.kids.forEach(k=>{ const ms=sorted(k).filter(m=>m.h&&m.w); if(!ms.length) return;
+    const pts=ms.map(m=>[X(ageAt(k.birth,m.date)),Y2(m.w/((m.h/100)**2))]);
+    t+=`<path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="${k.color}" stroke-width="2.5"/>`;
+    pts.forEach(p=>t+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="#0b1224" stroke="${k.color}" stroke-width="2"/>`); });
+  t+='</svg>'; document.getElementById('chartB').innerHTML=t;
+}
+
+/* ================= Prognose ================= */
+function renderPred(){
+  const preds=S.kids.map(k=>({k,p:predict(k)}));
+  // Glockenkurve
+  const W=360,H=220,L=14,R=14,T=24,B=28, hMin=165,hMax=210;
+  const X=h=>L+(h-hMin)/(hMax-hMin)*(W-L-R);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for(let h=165;h<=210;h+=5) s+=`<line x1="${X(h)}" y1="${T}" x2="${X(h)}" y2="${H-B}" stroke="#1b2850"/>${h%10===0?`<text x="${X(h)}" y="${H-B+15}" text-anchor="middle" font-size="10" fill="#8d9bbf">${h}</text>`:''}`;
+  const valid=preds.filter(x=>x.p); const maxPdf=Math.max(...valid.map(x=>1/(x.p.sd*Math.sqrt(2*Math.PI))),0.01);
+  const Yp=v=>H-B-(v/maxPdf)*(H-B-T-6);
+  valid.forEach(({k,p})=>{ const pts=[]; for(let h=hMin;h<=hMax;h+=0.5){ const z=(h-p.mean)/p.sd; pts.push(`${X(h)},${Yp(Math.exp(-z*z/2)/(p.sd*Math.sqrt(2*Math.PI)))}`); }
+    s+=`<path d="M${X(hMin)},${H-B}L${pts.join('L')}L${X(hMax)},${H-B}Z" fill="${k.color}" opacity=".18"/><path d="M${pts.join('L')}" fill="none" stroke="${k.color}" stroke-width="2.2"/>`;
+    s+=`<text x="${X(p.mean)}" y="${Yp(1/(p.sd*Math.sqrt(2*Math.PI)))-6}" text-anchor="middle" font-size="11" font-weight="750" fill="${k.color}">${esc(k.name)} ${fmt(p.mean,0)}</text>`; });
+  const lab=[]; for(const c of ['W','D','S']){ const cc=COUNTRY[c]; s+=`<line x1="${X(cc.adult)}" y1="${T-6}" x2="${X(cc.adult)}" y2="${H-B}" stroke="${cc.col}" stroke-width="1.6" stroke-dasharray="5 3"/>`; lab.push(c); }
+  s+=`<text x="${X(171)}" y="${T-10}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${COUNTRY.W.col}">Ø W</text>`;
+  s+=`<text x="${X(180.3)-2}" y="${T-10}" text-anchor="end" font-size="9.5" font-weight="700" fill="${COUNTRY.D.col}">Ø DE</text>`;
+  s+=`<text x="${X(182)+2}" y="${T-10}" font-size="9.5" font-weight="700" fill="${COUNTRY.S.col}">Ø SRB</text>`;
+  s+='</svg>';
+  document.getElementById('bell').innerHTML= valid.length? s : '<div class="empty">Trag Messungen ein, dann erscheint hier die Wahrscheinlichkeitsverteilung.</div>';
+  document.getElementById('bellLeg').innerHTML= valid.length? 'Je höher die Kurve, desto wahrscheinlicher diese Endgröße.' : '';
+
+  document.getElementById('predCards').innerHTML=preds.map(({k,p})=>{
+    if(!p) return `<div class="card"><h2 style="color:${k.color}">${esc(k.name)}</h2><div class="empty">Noch keine Messung.</div></div>`;
+    const probs=['W','D','S'].map(c=>`<div class="prob"><span class="t">größer als Ø ${COUNTRY[c].name}</span><span class="bar"><i style="width:${pct(p.pOver[c])}%;background:${COUNTRY[c].col}"></i></span><span class="p">${pct(p.pOver[c])} %</span></div>`).join('');
+    const wTxt = p.wA!=null ? `<h3>Gewicht mit 25 (bei ${fmt(p.mean,0)} cm)</h3>
+      <div class="stat3"><div><div class="l">Gesund ab</div><div class="v">${fmt(p.wLo,0)}</div><div class="l">kg</div></div><div><div class="l">Trend</div><div class="v" style="color:${k.color}">${fmt(p.wA,0)}</div><div class="l">kg · BMI ${fmt(p.bmiA)}</div></div><div><div class="l">Gesund bis</div><div class="v">${fmt(p.wHi,0)}</div><div class="l">kg</div></div></div>`
+      : `<h3>Gesundes Gewicht mit 25</h3><p class="sub">${fmt(p.wLo,0)}–${fmt(p.wHi,0)} kg (BMI 18,5–24,9). Trag ein Gewicht ein für die persönliche Prognose.</p>`;
+    return `<div class="card"><h2 style="color:${k.color}">${esc(k.name)} mit 25 Jahren</h2>
+      <div class="stat3"><div><div class="l">Mindestens</div><div class="v">${fmt(p.lo,0)}</div><div class="l">cm</div></div><div style="border-color:${k.color}"><div class="l">Erwartet</div><div class="v" style="color:${k.color}">${fmt(p.mean,0)}</div><div class="l">cm</div></div><div><div class="l">Maximal</div><div class="v">${fmt(p.hi,0)}</div><div class="l">cm</div></div></div>
+      <p class="sub" style="margin:6px 0 0">Mit 90 % Wahrscheinlichkeit zwischen Mindestens und Maximal. Heute ${fmt(p.lastH)} cm → noch ca. ${fmt(Math.max(0,p.mean-p.lastH),0)} cm Wachstum.</p>
+      <h3>Wahrscheinlichkeiten</h3>${probs}${wTxt}
+      <details><summary>So rechnet die KI</summary><ul class="sub" style="padding-left:18px;margin:6px 0">${p.steps.map(x=>`<li>${x}</li>`).join('')}</ul></details></div>`;
+  }).join('');
+
+  // BMI-Vergleich
+  let rows=Object.values(COUNTRY).map(c=>`<tr><td><span style="color:${c.col};font-weight:700">●</span> Ø Männer ${c.name}</td><td class="r">${fmt(c.adult)} cm</td><td class="r">${fmt(c.bmi)}</td><td class="r">${fmt(c.bmi*(c.adult/100)**2,0)} kg</td></tr>`).join('');
+  preds.forEach(({k,p})=>{ if(!p) return; const lw=lastW(k), lh=lastH(k);
+    if(lw) rows+=`<tr><td style="color:${k.color};font-weight:700">${esc(k.name)} heute</td><td class="r">${fmt(lh.h)} cm</td><td class="r">${fmt(p.bmiNow)}</td><td class="r">${fmt(lw.w)} kg</td></tr>`;
+    if(p.wA!=null) rows+=`<tr><td style="color:${k.color}">${esc(k.name)} mit 25 (Trend)</td><td class="r">${fmt(p.mean,0)} cm</td><td class="r">${fmt(p.bmiA)}</td><td class="r">${fmt(p.wA,0)} kg</td></tr>`; });
+  document.getElementById('bmiCompare').innerHTML=`<table><tr><th></th><th class="r">Größe</th><th class="r">BMI</th><th class="r">Gewicht</th></tr>${rows}</table>
+    <p class="foot">Für Kinder gilt nicht der Erwachsenen-BMI, sondern das Alters-Perzentil (WHO). Gesund für Erwachsene: BMI 18,5–24,9. Der Durchschnitt in Deutschland und Serbien liegt schon im Übergewicht.</p>`;
+}
+
+/* ================= Einstellungen ================= */
+function renderSettings(){
+  document.getElementById('kidSettings').innerHTML=S.kids.map((k,i)=>`<div class="grid2" style="margin-bottom:6px">
+    <div><label>Name ${i+1}</label><input data-kn="${k.id}" value="${esc(k.name)}"></div>
+    <div><label>Geburtsdatum</label><input type="date" data-kb="${k.id}" value="${k.birth}"></div></div>`).join('')+
+    '<p class="foot">Bitte das genaue Geburtsdatum eintragen – das Alter wird auf den Tag genau berechnet.</p>';
+  document.getElementById('sFather').value=S.father??''; document.getElementById('sMother').value=S.mother??''; document.getElementById('sRef').value=S.ref||'D';
+}
+function saveSettings(){
+  S.kids.forEach(k=>{ const n=document.querySelector(`[data-kn="${k.id}"]`).value.trim(), b=document.querySelector(`[data-kb="${k.id}"]`).value; if(n) k.name=n; if(b) k.birth=b; });
+  S.father=num(document.getElementById('sFather').value); S.mother=num(document.getElementById('sMother').value); S.ref=document.getElementById('sRef').value;
+  save(); alertMsg('setMsg','✓ Gespeichert – alle Berechnungen aktualisiert.'); renderAll();
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}); const name=`wachstum-sicherung-${new Date().toISOString().slice(0,10)}.json`;
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ navigator.share({files:[file],title:'Wachstum Sicherung'}).catch(()=>{}); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  alertMsg('dataMsg','✓ Sicherung erstellt.');
+}
+function importData(f){
+  const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.kids) throw 0; S=d; save(); renderAll(); alertMsg('dataMsg','✓ Sicherung importiert.'); }catch(e){ alertMsg('dataMsg','Datei konnte nicht gelesen werden.','warn'); } }; r.readAsText(f);
+}
+
+/* ================= Navigation ================= */
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderAll(){ renderHome(); renderInput(); renderCharts(); renderPred(); renderSettings(); }
+document.getElementById('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+b.dataset.v)); window.scrollTo({top:0,behavior:'smooth'}); });
+document.getElementById('bodyMode').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; bodyMode=b.dataset.m; renderHome(); });
+document.getElementById('kidSel').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; selKid=b.dataset.k; renderInput(); });
+document.getElementById('saveBtn').addEventListener('click',saveMeasurement);
+document.getElementById('histTable').addEventListener('click',e=>{ const b=e.target.closest('[data-del]'); if(!b) return; const [kid,mid]=b.dataset.del.split('|');
+  if(!confirm('Messung löschen?')) return; const k=S.kids.find(x=>x.id===kid); k.ms=k.ms.filter(m=>m.id!==mid); save(); renderAll(); });
+document.getElementById('setSave').addEventListener('click',saveSettings);
+document.getElementById('expBtn').addEventListener('click',exportData);
+document.getElementById('impBtn').addEventListener('click',()=>document.getElementById('impFile').click());
+document.getElementById('impFile').addEventListener('change',e=>{ if(e.target.files[0]) importData(e.target.files[0]); e.target.value=''; });
+document.getElementById('resetBtn').addEventListener('click',()=>{ if(!confirm('Wirklich ALLE Messungen löschen? Vorher Sicherung exportieren!')) return; S=JSON.parse(JSON.stringify(DEFAULT)); save(); renderAll(); alertMsg('dataMsg','Alle Daten gelöscht.','warn'); });
+
+load(); renderAll();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
