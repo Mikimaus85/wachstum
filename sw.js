@@ -1,5 +1,5 @@
 // Offline-Cache für die Wachstums-App
-const CACHE = 'wachstum-v2';
+const CACHE = 'wachstum-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

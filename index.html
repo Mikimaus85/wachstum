@@ -60,6 +60,8 @@ input:focus,select:focus{outline:2px solid #3b5bdb;border-color:transparent}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:16px;color:#08101f;background:linear-gradient(90deg,var(--luka),var(--sava));margin-top:14px}
 .btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--line)}
 .btn.danger{background:rgba(248,113,113,.12);color:var(--bad);border:1px solid rgba(248,113,113,.35)}
+.gdpre{margin-top:12px;padding:14px;border-radius:12px;border:1px solid rgba(127,127,127,.35)}
+.gdpre .btn{width:100%}
 .msg{margin-top:10px;font-size:13px;padding:10px 12px;border-radius:12px;display:none}
 .msg.show{display:block}
 .msg.ok{background:rgba(52,211,153,.12);color:var(--ok)}
@@ -724,6 +726,9 @@ function gdRender(){ const box=document.getElementById('gdCard'); if(!box) retur
     <label for="gdCidIn">Google-Client-ID</label><input id="gdCidIn" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="123456-abc….apps.googleusercontent.com" value="${esc(gdCid())}">
     <label for="gdPwIn">Abgleich-Passwort (auf beiden Geräten gleich, mind. 10 Zeichen)</label><input id="gdPwIn" type="password" autocomplete="new-password">
     <button class="btn" id="gdSetup">Mit Google Drive verbinden</button>
+    <div id="gdPre" class="gdpre" style="display:none"><b>Schon eine Datensicherung?</b><p class="sub" style="margin:6px 0 10px">Hast du bereits eine Sicherung (.json), zum Beispiel von einem anderen Gerät? Dann spiel sie <b>jetzt vor dem Verbinden</b> ein. Sie wird danach automatisch nach Google Drive hochgeladen und auf dem anderen Gerät übernommen.</p>
+     <button class="btn" id="gdPreImp">Sicherung einspielen und verbinden</button><button class="btn sec" id="gdPreGo" style="margin-top:8px">Ohne Sicherung verbinden</button><button class="btn sec" id="gdPreNo" style="margin-top:8px">Abbrechen</button>
+     <input type="file" id="gdPreFile" accept=".json,application/json" hidden></div>
     <p class="foot">In der Google Cloud Console beim Client unter „Autorisierte Weiterleitungs-URIs“ eintragen:<br><span class="code">${esc(gdRedir())}</span></p>`; }
   h+='<div class="msg" id="gdMsg"></div>';
   box.innerHTML=h; gdStat(); }
@@ -734,11 +739,18 @@ document.getElementById('gdCard').addEventListener('click',e=>{ const b=e.target
   if(b.id==='gdSetup'){ const cid=document.getElementById('gdCidIn').value.replace(/\s+/g,''), pw=document.getElementById('gdPwIn').value;
     if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(cid)) return alertMsg('gdMsg','Die Client-ID endet auf .apps.googleusercontent.com – bitte prüfen (nicht das Client-Secret „GOCSPX-…“).','warn');
     if(pw.length<10) return alertMsg('gdMsg','Abgleich-Passwort: mindestens 10 Zeichen, auf beiden Geräten gleich.','warn');
-    ls('ws_gd_cid',cid); ls('ws_gd_pw',pw); GD.keys={}; GD.salt=null; GD.err=''; return gdAuth(false); }
+    GD.pend={cid,pw}; const c=document.getElementById('gdPre'); c.style.display='block'; c.scrollIntoView({block:'nearest',behavior:'smooth'}); return; }
+  if(b.id==='gdPreNo'){ GD.pend=null; document.getElementById('gdPre').style.display='none'; return; }
+  if(b.id==='gdPreGo') return gdConnect();
+  if(b.id==='gdPreImp') return document.getElementById('gdPreFile').click();
   if(b.id==='gdOff'||b.id==='gdWipe'){ if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b._t=b.textContent; b.textContent='Nochmal tippen zum Bestätigen'; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent=b._t; } },4000); return; }
     if(b.id==='gdOff'){ ls('ws_gd_pw',null); gdTokClear(); GD.err=''; GD.info=''; gdRender(); return alertMsg('gdMsg','Abgleich ausgeschaltet. Die Daten auf diesem Gerät bleiben erhalten.'); }
     if(!gdTokLoad()) return gdAuth(false);
     gdFind().then(f=>f&&gdFetch(GAPI+'/'+f.id,{method:'DELETE'})).then(()=>alertMsg('gdMsg','✓ Abgleich-Daten in Google Drive gelöscht. Die Geräte behalten ihre Daten.'),()=>alertMsg('gdMsg','Löschen fehlgeschlagen.','warn')); } });
+function gdConnect(){ const p=GD.pend; if(!p) return; ls('ws_gd_cid',p.cid); ls('ws_gd_pw',p.pw); GD.pend=null; GD.keys={}; GD.salt=null; GD.err=''; return gdAuth(false); }
+document.getElementById('gdCard').addEventListener('change',e=>{ if(e.target.id!=='gdPreFile') return; const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.kids) throw 0; S=d; S.del=S.del||{}; S.su=Date.now(); saveRaw(); renderAll(); gdConnect(); }
+    catch(err){ alertMsg('gdMsg','Datei ist keine gültige Sicherung – Verbinden abgebrochen.','warn'); } }; r.readAsText(f); });
 document.getElementById('gdPill').addEventListener('click',gdTap);
 window.addEventListener('online',()=>gdKick(2000));
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&gdOn()&&!(GD.last&&Date.now()-GD.last<60000)) gdKick(1000); });
