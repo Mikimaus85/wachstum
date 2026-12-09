@@ -89,6 +89,10 @@ nav button.on svg{stroke:url(#navgrad)}
 .foot{font-size:11.5px;color:var(--dim);margin-top:6px}
 .empty{color:var(--muted);text-align:center;padding:18px 8px;font-size:14px}
 details{margin-top:8px}
+.gdpill{margin-top:8px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;max-width:100%;text-align:left}
+.gdpill.err{color:var(--warn);border-color:rgba(251,191,36,.4)}
+.gdst{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;cursor:pointer}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;color:var(--text)}
 /* ===== Responsiv: Quer, iPad, Desktop ===== */
 header,main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
 header{padding-left:max(18px,env(safe-area-inset-left))}
@@ -139,6 +143,7 @@ summary{color:var(--muted);font-size:13px;cursor:pointer}
 <header>
   <h1><span id="hdrNames">Luka &amp; Sava</span></h1>
   <p id="hdrSub">Wachstum, Gewicht &amp; Prognose mit 25</p>
+  <button id="gdPill" class="gdpill" style="display:none"></button>
 </header>
 
 <main>
@@ -234,13 +239,14 @@ summary{color:var(--muted);font-size:13px;cursor:pointer}
     <button class="btn" id="setSave">Einstellungen speichern</button>
     <div class="msg" id="setMsg"></div>
   </div>
+  <div class="card" id="gdCard"></div>
   <div class="card">
     <h2>💾 Daten sichern</h2>
     <p class="sub">Alles wird nur auf diesem iPhone gespeichert. Mach ab und zu eine Sicherung in „Dateien“ oder iCloud Drive.</p>
     <button class="btn sec" id="expBtn">Sicherung exportieren (.json)</button>
     <button class="btn sec" id="impBtn">Sicherung importieren</button>
     <input type="file" id="impFile" accept=".json,application/json" style="display:none">
-    <button class="btn danger" id="resetBtn">Alle Daten löschen</button>
+    <button class="btn danger" id="resetBtn">Alle Messungen löschen</button>
     <div class="msg" id="dataMsg"></div>
     <div id="jsonWrap" style="display:none">
       <label for="jsonBox">Sicherung als Text (kopieren oder einfügen)</label>
@@ -296,8 +302,10 @@ function load(){
   try{ const raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT)); }
   catch(e){ S = JSON.parse(JSON.stringify(DEFAULT)); }
   if(!S.kids) S = JSON.parse(JSON.stringify(DEFAULT));
+  if(!S.del) S.del={};
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alertMsg('dataMsg','Speichern fehlgeschlagen – bitte Sicherung exportieren.','warn'); } }
+function saveRaw(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alertMsg('dataMsg','Speichern fehlgeschlagen – bitte Sicherung exportieren.','warn'); } }
+function save(){ saveRaw(); if(typeof gdKick==='function') gdKick(4000); }
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 
 /* ================= Mathe ================= */
@@ -509,7 +517,7 @@ function saveMeasurement(){
     if(d<-1) warn=`Achtung: ${fmt(-d)} cm kleiner als am ${new Date(prev.date).toLocaleDateString('de-DE')}. Messfehler?`;
     else if(dt>0.08&&d/dt>15) warn=`Sehr schnelles Wachstum (${fmt(d/dt)} cm/Jahr) – bitte Messung prüfen.`; }
   const ex=k.ms.find(m=>m.date===date);
-  if(ex){ ex.h=h; ex.w=w; } else k.ms.push({id:Date.now().toString(36),date,h,w});
+  if(ex){ ex.h=h; ex.w=w; ex.u=Date.now(); } else k.ms.push({id:Date.now().toString(36),date,h,w,u:Date.now()});
   save(); document.getElementById('inH').value=''; document.getElementById('inW').value='';
   alertMsg('saveMsg', warn? '✓ Gespeichert. '+warn : `✓ Gespeichert für ${esc(k.name)}. Analyse aktualisiert.`, warn?'warn':'ok');
   renderAll();
@@ -611,7 +619,7 @@ function renderSettings(){
 }
 function saveSettings(){
   S.kids.forEach(k=>{ const n=document.querySelector(`[data-kn="${k.id}"]`).value.trim(), b=document.querySelector(`[data-kb="${k.id}"]`).value; if(n) k.name=n; if(b) k.birth=b; });
-  S.father=num(document.getElementById('sFather').value); S.mother=num(document.getElementById('sMother').value); S.ref=document.getElementById('sRef').value;
+  S.father=num(document.getElementById('sFather').value); S.mother=num(document.getElementById('sMother').value); S.ref=document.getElementById('sRef').value; S.su=Date.now();
   save(); alertMsg('setMsg','✓ Gespeichert – alle Berechnungen aktualisiert.'); renderAll();
 }
 function exportData(){
@@ -626,12 +634,118 @@ function exportData(){
   }catch(e){}
 }
 function importData(f){
-  const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.kids) throw 0; S=d; save(); renderAll(); alertMsg('dataMsg','✓ Sicherung importiert.'); }catch(e){ alertMsg('dataMsg','Datei konnte nicht gelesen werden.','warn'); } }; r.readAsText(f);
+  const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.kids) throw 0; S=d; S.del=S.del||{}; S.su=Date.now(); save(); renderAll(); alertMsg('dataMsg','✓ Sicherung importiert.'); }catch(e){ alertMsg('dataMsg','Datei konnte nicht gelesen werden.','warn'); } }; r.readAsText(f);
 }
+
+
+/* ================= Abgleich iPhone ↔ iPad (Google Drive) =================
+   Wie im Geldverteiler: Daten liegen verschlüsselt (AES-256-GCM, Abgleich-Passwort)
+   im versteckten App-Ordner von Google Drive (Datei wachstum-daten.bin).
+   Zusammenführen pro Messung: neuere Änderung gewinnt, Löschungen über S.del. */
+const GD={tok:null,busy:false,err:'',info:'',last:0,keys:{},salt:null,tm:null,again:false};
+const GSC='https://www.googleapis.com/auth/drive.appdata', GAPI='https://www.googleapis.com/drive/v3/files', GUP='https://www.googleapis.com/upload/drive/v3/files', GFILE='wachstum-daten.bin';
+const GD_OK = ((location.protocol==='https:'||location.hostname==='localhost') && window.top===window); // im Claude-Vorschaufenster nicht möglich
+function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } }
+function gdRedir(){ return location.origin+location.pathname.replace(/index\.html$/,''); }
+function gdCid(){ return ls('ws_gd_cid')||''; }
+function gdPw(){ return ls('ws_gd_pw')||''; }
+function gdOn(){ return GD_OK && !!gdCid() && !!gdPw(); }
+function gdTokLoad(){ try{ const o=JSON.parse(ls('ws_gd_tok')||'null'); if(o&&o.e>Date.now()){ GD.tok=o.t; return true; } }catch(e){} GD.tok=null; return false; }
+function gdTokClear(){ GD.tok=null; ls('ws_gd_tok',null); }
+(function(){ const h=location.hash||''; if(h.indexOf('access_token=')<0&&h.indexOf('error=')<0) return;
+  const p=new URLSearchParams(h.slice(1)); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  let st=''; try{ st=sessionStorage.getItem('ws_gd_st')||''; }catch(e){}
+  if(!st||p.get('state')!==st){ GD.err='Anmeldung abgelehnt (Sicherheitsprüfung)'; return; }
+  if(p.get('access_token')&&String(p.get('scope')||GSC).indexOf('drive.appdata')>-1){ ls('ws_gd_tok',JSON.stringify({t:p.get('access_token'),e:Date.now()+((+p.get('expires_in')||3600)-120)*1000})); GD.err=''; }
+  else { const e=p.get('error')||''; GD.err=/login_required|interaction_required|consent_required/.test(e)?'need':e==='access_denied'?'Zugriff wurde abgelehnt':'Google-Fehler: '+e; }
+})();
+function gdAuth(silent){ const cid=gdCid(); if(!cid) return false;
+  const st=Math.random().toString(36).slice(2)+Date.now().toString(36); try{ sessionStorage.setItem('ws_gd_st',st); sessionStorage.setItem('ws_gd_tried','1'); }catch(e){}
+  const q={client_id:cid,redirect_uri:gdRedir(),response_type:'token',scope:GSC,include_granted_scopes:'true',state:st,prompt:silent?'none':'select_account'};
+  saveRaw(); location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q).toString()); return true; }
+// Beim Öffnen einmal pro Sitzung still anmelden, damit der Abgleich automatisch läuft
+function gdPre(){ if(!gdOn()||!navigator.onLine||gdTokLoad()||GD.err) return false; let t=''; try{ t=sessionStorage.getItem('ws_gd_tried'); }catch(e){} if(t) return false; return gdAuth(true); }
+function b64e(u){ let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+function deriveKey(pw,salt){ return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']).then(m=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])); }
+function gdSaltKey(salt){ const k=b64e(salt); if(GD.keys[k]) return Promise.resolve(GD.keys[k]); return deriveKey(gdPw(),salt).then(x=>(GD.keys[k]=x)); }
+function gdEnc(u8){ if(!GD.salt) GD.salt=crypto.getRandomValues(new Uint8Array(16)); const salt=GD.salt;
+  return gdSaltKey(salt).then(k=>{ const iv=crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({name:'AES-GCM',iv},k,u8).then(ct=>{ const o=new Uint8Array(32+ct.byteLength); o.set(new TextEncoder().encode('WSG1'),0); o.set(salt,4); o.set(iv,20); o.set(new Uint8Array(ct),32); return o; }); }); }
+function gdDec(u8){ if(new TextDecoder().decode(u8.slice(0,4))!=='WSG1') return Promise.reject({code:'fmt'});
+  return gdSaltKey(u8.slice(4,20)).then(k=>crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(20,32)},k,u8.slice(32))).then(b=>new Uint8Array(b)).catch(e=>{ throw (e&&e.code)?e:{code:'pw'}; }); }
+function gdFetch(u,o={}){ o.headers=Object.assign({Authorization:'Bearer '+GD.tok},o.headers||{}); return fetch(u,o).then(r=>{ if(r.status===401){ gdTokClear(); throw {code:'auth'}; } if(!r.ok) throw {code:'http',status:r.status}; return r; }); }
+function gdFind(){ return gdFetch(GAPI+'?spaces=appDataFolder&pageSize=100&fields=files(id,name)&q='+encodeURIComponent("name='"+GFILE+"'")).then(r=>r.json()).then(j=>(j.files||[])[0]||null); }
+function gdGet(id){ return gdFetch(GAPI+'/'+id+'?alt=media').then(r=>r.arrayBuffer()).then(b=>new Uint8Array(b)); }
+function gdPut(u8,id){
+  if(id) return gdFetch(GUP+'/'+id+'?uploadType=media&fields=id',{method:'PATCH',headers:{'Content-Type':'application/octet-stream'},body:u8});
+  const b='ws'+Math.random().toString(36).slice(2), body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:GFILE,parents:['appDataFolder']})+'\r\n--'+b+'\r\nContent-Type: application/octet-stream\r\n\r\n',u8,'\r\n--'+b+'--\r\n']);
+  return gdFetch(GUP+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body}); }
+function gdMerge(L,R){
+  const del={}; [L.del||{},R.del||{}].forEach(d=>Object.keys(d).forEach(k=>{ del[k]=Math.max(del[k]||0,d[k]); }));
+  const base=(R.su||0)>(L.su||0)?R:L, other=base===R?L:R;
+  const M={father:base.father??null, mother:base.mother??null, ref:base.ref||'D', su:Math.max(L.su||0,R.su||0), del};
+  const ids=[]; [base.kids,other.kids].forEach(a=>(a||[]).forEach(k=>{ if(!ids.includes(k.id)) ids.push(k.id); }));
+  const newer=(a,b)=>(a.u||0)>(b.u||0)||((a.u||0)===(b.u||0)&&String(a.id)>String(b.id));
+  M.kids=ids.map(id=>{ const bk=(base.kids||[]).find(k=>k.id===id), ok=(other.kids||[]).find(k=>k.id===id), meta=bk||ok, byId={};
+    [bk,ok].forEach(k=>k&&(k.ms||[]).forEach(m=>{ const e=byId[m.id]; if(!e||newer(m,e)) byId[m.id]=m; }));
+    const byDate={}; Object.values(byId).filter(m=>!(del[id+':'+m.id]>=(m.u||0))).forEach(m=>{ const e=byDate[m.date]; if(!e||newer(m,e)) byDate[m.date]=m; });
+    return Object.assign({},meta,{ms:Object.values(byDate).sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)))}); });
+  const cut=Date.now()-400*864e5; Object.keys(del).forEach(k=>{ if(del[k]<cut) delete del[k]; });
+  return M; }
+function canon(o){ const c=JSON.parse(JSON.stringify(o)); (c.kids||[]).forEach(k=>k.ms.sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)))); return JSON.stringify({k:c.kids,f:c.father??null,m:c.mother??null,r:c.ref,su:c.su||0,d:Object.keys(c.del||{}).sort().map(x=>x+c.del[x])}); }
+function gdSync(manual){
+  if(!gdOn()) return Promise.resolve();
+  if(!gdTokLoad()){ GD.err=GD.err||'need'; gdStat(); if(manual) gdAuth(false); return Promise.resolve(); }
+  if(GD.busy){ GD.again=true; return Promise.resolve(); }
+  if(!navigator.onLine){ GD.info='Offline – Abgleich folgt, sobald Internet da ist'; gdStat(); return Promise.resolve(); }
+  GD.busy=true; GD.err=''; GD.info='Abgleich läuft …'; gdStat();
+  let meta=null, remote=null;
+  return gdFind().then(f=>{ meta=f; return f? gdGet(f.id).then(gdDec).then(u=>{ remote=JSON.parse(new TextDecoder().decode(u)); }) : null; })
+  .then(()=>{ const local=JSON.parse(JSON.stringify(S)), M=remote?gdMerge(local,remote):local, mj=canon(M);
+    if(mj!==canon(local)){ S=M; saveRaw(); renderAll(); GD.info='Neue Messungen vom anderen Gerät übernommen'; }
+    if(!remote||mj!==canon(remote)) return gdEnc(new TextEncoder().encode(JSON.stringify(S))).then(u=>gdPut(u,meta&&meta.id)); })
+  .then(()=>{ GD.last=Date.now(); ls('ws_gd_last',String(GD.last)); if(GD.info==='Abgleich läuft …') GD.info=''; })
+  .catch(e=>{ GD.err= e&&e.code==='auth'?'need' : e&&e.code==='pw'?'Das Abgleich-Passwort passt nicht zu den Daten in Google Drive.' : e&&e.code==='http'?'Google Drive antwortet nicht (Fehler '+e.status+'). Neuer Versuch folgt.' : 'Abgleich fehlgeschlagen. Neuer Versuch folgt.';
+    if(GD.err!=='need'&&!(e&&e.code==='pw')){ clearTimeout(GD.tm); GD.tm=setTimeout(()=>gdSync(),60000); } })
+  .then(()=>{ GD.busy=false; gdStat(); if(GD.again){ GD.again=false; gdKick(1500); } }); }
+function gdKick(ms){ if(!gdOn()) return; clearTimeout(GD.tm); GD.tm=setTimeout(()=>gdSync(),ms==null?4000:ms); }
+function gdStatusText(){ if(!gdOn()) return ''; if(GD.busy) return '🔄 Abgleich mit Google Drive läuft …';
+  if(GD.err==='need') return '🔄 Abgleich pausiert: Google-Anmeldung nötig. Tippen zum Verbinden.'; if(GD.err) return '🔄 '+GD.err; if(GD.info) return '🔄 '+GD.info;
+  const l=GD.last||+(ls('ws_gd_last')||0);
+  return l?'🔄 Abgleich aktuell ('+new Date(l).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+')':'🔄 Abgleich eingerichtet – erster Abgleich folgt.'; }
+function gdStat(){ const t=gdStatusText(), p=document.getElementById('gdPill'); if(p){ p.style.display=t?'inline-block':'none'; p.textContent=t; p.className='gdpill'+(GD.err?' err':''); } const e=document.getElementById('gdst'); if(e) e.textContent=t; }
+function gdTap(){ if(GD.err==='need'||!gdTokLoad()) gdAuth(false); else gdSync(true); }
+function gdRender(){ const box=document.getElementById('gdCard'); if(!box) return; let h='<h2>🔄 Abgleich iPhone ↔ iPad (Google Drive)</h2>';
+  if(!GD_OK){ h+='<p class="sub">Der Abgleich funktioniert nur in der installierten Version von GitHub (Home-Bildschirm), nicht in dieser Vorschau.</p>'; }
+  else if(gdOn()){ h+=`<div class="gdst" id="gdst">${esc(gdStatusText())}</div>
+    <div class="grid2"><button class="btn" id="gdNow">Jetzt abgleichen</button><button class="btn sec" id="gdRe">Google neu verbinden</button></div>
+    <div class="grid2"><button class="btn sec" id="gdOff">Abgleich ausschalten</button><button class="btn danger" id="gdWipe">Daten in Drive löschen</button></div>
+    <p class="foot">Der Abgleich läuft automatisch beim Öffnen und kurz nach jeder neuen Messung, wenn Internet da ist. Die Daten liegen verschlüsselt im versteckten App-Ordner deines Google Drive – Google kann sie nicht lesen.</p>`; }
+  else { h+=`<p class="sub">Damit iPhone und iPad dieselben Messungen haben. Auf jedem Gerät einmal einrichten – mit derselben Client-ID und demselben Abgleich-Passwort. Du kannst die Client-ID vom Geldverteiler verwenden.</p>
+    <label for="gdCidIn">Google-Client-ID</label><input id="gdCidIn" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="123456-abc….apps.googleusercontent.com" value="${esc(gdCid())}">
+    <label for="gdPwIn">Abgleich-Passwort (auf beiden Geräten gleich, mind. 10 Zeichen)</label><input id="gdPwIn" type="password" autocomplete="new-password">
+    <button class="btn" id="gdSetup">Mit Google Drive verbinden</button>
+    <p class="foot">In der Google Cloud Console beim Client unter „Autorisierte Weiterleitungs-URIs“ eintragen:<br><span class="code">${esc(gdRedir())}</span></p>`; }
+  h+='<div class="msg" id="gdMsg"></div>';
+  box.innerHTML=h; gdStat(); }
+document.getElementById('gdCard').addEventListener('click',e=>{ const b=e.target.closest('button,#gdst'); if(!b) return;
+  if(b.id==='gdst') return gdTap();
+  if(b.id==='gdNow') return gdSync(true);
+  if(b.id==='gdRe') return gdAuth(false);
+  if(b.id==='gdSetup'){ const cid=document.getElementById('gdCidIn').value.replace(/\s+/g,''), pw=document.getElementById('gdPwIn').value;
+    if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(cid)) return alertMsg('gdMsg','Die Client-ID endet auf .apps.googleusercontent.com – bitte prüfen (nicht das Client-Secret „GOCSPX-…“).','warn');
+    if(pw.length<10) return alertMsg('gdMsg','Abgleich-Passwort: mindestens 10 Zeichen, auf beiden Geräten gleich.','warn');
+    ls('ws_gd_cid',cid); ls('ws_gd_pw',pw); GD.keys={}; GD.salt=null; GD.err=''; return gdAuth(false); }
+  if(b.id==='gdOff'||b.id==='gdWipe'){ if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b._t=b.textContent; b.textContent='Nochmal tippen zum Bestätigen'; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent=b._t; } },4000); return; }
+    if(b.id==='gdOff'){ ls('ws_gd_pw',null); gdTokClear(); GD.err=''; GD.info=''; gdRender(); return alertMsg('gdMsg','Abgleich ausgeschaltet. Die Daten auf diesem Gerät bleiben erhalten.'); }
+    if(!gdTokLoad()) return gdAuth(false);
+    gdFind().then(f=>f&&gdFetch(GAPI+'/'+f.id,{method:'DELETE'})).then(()=>alertMsg('gdMsg','✓ Abgleich-Daten in Google Drive gelöscht. Die Geräte behalten ihre Daten.'),()=>alertMsg('gdMsg','Löschen fehlgeschlagen.','warn')); } });
+document.getElementById('gdPill').addEventListener('click',gdTap);
+window.addEventListener('online',()=>gdKick(2000));
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&gdOn()&&!(GD.last&&Date.now()-GD.last<60000)) gdKick(1000); });
 
 /* ================= Navigation ================= */
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function renderAll(){ renderHome(); renderInput(); renderCharts(); renderPred(); renderSettings(); }
+function renderAll(){ renderHome(); renderInput(); renderCharts(); renderPred(); renderSettings(); gdRender(); }
 document.getElementById('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+b.dataset.v)); window.scrollTo({top:0,behavior:'smooth'}); });
@@ -640,16 +754,16 @@ document.getElementById('kidSel').addEventListener('click',e=>{ const b=e.target
 document.getElementById('saveBtn').addEventListener('click',saveMeasurement);
 document.getElementById('histTable').addEventListener('click',e=>{ const b=e.target.closest('[data-del]'); if(!b) return; const [kid,mid]=b.dataset.del.split('|');
   if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='Löschen?'; b.style.color='#f87171'; b.style.fontSize='12px'; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent='✕'; b.style.color=''; b.style.fontSize=''; } },3000); return; }
-  const k=S.kids.find(x=>x.id===kid); k.ms=k.ms.filter(m=>m.id!==mid); save(); renderAll(); });
+  const k=S.kids.find(x=>x.id===kid); k.ms=k.ms.filter(m=>m.id!==mid); S.del=S.del||{}; S.del[kid+':'+mid]=Date.now(); save(); renderAll(); });
 document.getElementById('setSave').addEventListener('click',saveSettings);
 document.getElementById('expBtn').addEventListener('click',exportData);
 document.getElementById('showPaste').addEventListener('click',()=>{ document.getElementById('jsonWrap').style.display='block'; document.getElementById('jsonBox').value=''; document.getElementById('jsonBox').focus(); });
-document.getElementById('pasteImp').addEventListener('click',()=>{ try{ const d=JSON.parse(document.getElementById('jsonBox').value); if(!d.kids) throw 0; S=d; save(); renderAll(); alertMsg('dataMsg','✓ Sicherung importiert.'); }catch(e){ alertMsg('dataMsg','Text ist keine gültige Sicherung.','warn'); } });
+document.getElementById('pasteImp').addEventListener('click',()=>{ try{ const d=JSON.parse(document.getElementById('jsonBox').value); if(!d.kids) throw 0; S=d; S.del=S.del||{}; S.su=Date.now(); save(); renderAll(); alertMsg('dataMsg','✓ Sicherung importiert.'); }catch(e){ alertMsg('dataMsg','Text ist keine gültige Sicherung.','warn'); } });
 document.getElementById('impBtn').addEventListener('click',()=>document.getElementById('impFile').click());
 document.getElementById('impFile').addEventListener('change',e=>{ if(e.target.files[0]) importData(e.target.files[0]); e.target.value=''; });
-document.getElementById('resetBtn').addEventListener('click',e=>{ const b=e.currentTarget; if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='Wirklich ALLES löschen? Nochmal tippen'; setTimeout(()=>{ b.dataset.armed=''; b.textContent='Alle Daten löschen'; },4000); return; } b.dataset.armed=''; b.textContent='Alle Daten löschen'; S=JSON.parse(JSON.stringify(DEFAULT)); save(); renderAll(); alertMsg('dataMsg','Alle Daten gelöscht.','warn'); });
+document.getElementById('resetBtn').addEventListener('click',e=>{ const b=e.currentTarget; if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='Wirklich ALLES löschen? Nochmal tippen'; setTimeout(()=>{ b.dataset.armed=''; b.textContent='Alle Messungen löschen'; },4000); return; } b.dataset.armed=''; b.textContent='Alle Messungen löschen'; const now=Date.now(); S.del=S.del||{}; S.kids.forEach(k=>{ k.ms.forEach(m=>S.del[k.id+':'+m.id]=now); k.ms=[]; }); save(); renderAll(); alertMsg('dataMsg','Alle Daten gelöscht.','warn'); });
 
-load(); renderAll();
+load(); gdTokLoad(); renderAll(); if(!gdPre()) gdKick(1200);
 try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
 </script>
 </body>
